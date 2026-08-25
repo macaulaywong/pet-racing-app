@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doggie vs Cat Race</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #1e1b4b;
+      --card-bg: #312e81;
+      --dog-color: #f97316;
+      --cat-color: #06b6d4;
+      --gold: #fbbf24;
+      --track-green: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Fredoka', cursive, sans-serif;
+      background: radial-gradient(circle at center, #2e1065 0%, #0f172a 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      overflow-x: hidden;
+    }
+
+    .game-card {
+      background: rgba(49, 46, 129, 0.9);
+      border: 4px solid var(--gold);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(251, 191, 36, 0.2);
+      padding: 24px;
+      max-width: 650px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: var(--gold);
+      text-shadow: 3px 3px 0px #000, 0 0 15px rgba(251, 191, 36, 0.5);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #c7d2fe;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    /* Prediction Selector */
+    .prediction-box {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .pick-btn {
+      background: #4338ca;
+      border: 3px solid transparent;
+      padding: 10px 20px;
+      border-radius: 50px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pick-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .pick-btn.selected-dog {
+      background: var(--dog-color);
+      border-color: var(--gold);
+      box-shadow: 0 0 15px rgba(249, 115, 22, 0.6);
+    }
+
+    .pick-btn.selected-cat {
+      background: var(--cat-color);
+      border-color: var(--gold);
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.6);
+    }
+
+    /* Commentary Banner */
+    .commentary-box {
+      background: #1e1b4b;
+      border: 2px solid #4338ca;
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 12px;
+      text-align: center;
+      font-size: 1.1rem;
+      color: #fef08a;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    /* Track Layout */
+    .stadium {
+      width: 100%;
+      background: var(--track-green);
+      border-radius: 20px;
+      border: 4px solid #166534;
+      padding: 20px 15px;
+      position: relative;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .lane {
+      position: relative;
+      height: 70px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 35px;
+      margin-bottom: 16px;
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.3);
+      display: flex;
+      align-items: center;
+    }
+
+    .lane:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Finish Line Pattern */
+    .finish-line {
+      position: absolute;
+      right: 40px;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      background: repeating-linear-gradient(
+        0deg,
+        #fff 0px, #fff 10px,
+        #000 10px, #000 20px
+      );
+      z-index: 2;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .runner {
+      position: absolute;
+      left: 10px;
+      font-size: 2.8rem;
+      z-index: 5;
+      transition: left 0.1s linear;
+      filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
+      user-select: none;
+    }
+
+    .runner.running {
+      animation: bounce 0.18s infinite alternate ease-in-out;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-8px) scale(1.05); }
+    }
+
+    .dust {
+      position: absolute;
+      font-size: 1rem;
+      opacity: 0;
+      transition: all 0.2s;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 15px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-main {
+      font-family: inherit;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      color: #450a0a;
+      border: 3px solid #fef08a;
+      padding: 12px 36px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 0px #78350f, 0 8px 15px rgba(0, 0, 0, 0.4);
+      transition: all 0.1s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-main:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0px #78350f, 0 12px 20px rgba(251, 191, 36, 0.4);
+    }
+
+    .btn-main:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0px #78350f;
+    }
+
+    .btn-main:disabled {
+      background: #64748b;
+      border-color: #94a3b8;
+      color: #334155;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: radial-gradient(circle, #312e81 0%, #1e1b4b 100%);
+      border: 5px solid var(--gold);
+      padding: 30px;
+      border-radius: 24px;
+      text-align: center;
+      transform: scale(0.7);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 50px rgba(251, 191, 36, 0.5);
+      max-width: 360px;
+      width: 90%;
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1);
+    }
+
+    .modal-emoji {
+      font-size: 4rem;
+      margin-bottom: 10px;
+    }
+
+    .modal h2 {
+      font-size: 2rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 1.1rem;
+      color: #c7d2fe;
+      margin-bottom: 20px;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-card">
+    <h1>PET GRAND PRIX</h1>
+    <div class="subtitle">Doggie vs. Cat Championship</div>
+
+    <!-- Prediction Selection -->
+    <div class="prediction-box">
+      <button class="pick-btn selected-dog" id="pickDog" onclick="selectPrediction('dog')">
+        <span>🐶</span> Back Doggie
+      </button>
+      <button class="pick-btn" id="pickCat" onclick="selectPrediction('cat')">
+        <span>🐱</span> Back Cat
+      </button>
+    </div>
+
+    <!-- Live Commentary -->
+    <div class="commentary-box" id="commentary">
+      Choose your favorite racer and hit START RACE!
+    </div>
+
+    <!-- Race Stadium -->
+    <div class="stadium">
+      <div class="finish-line"></div>
+      
+      <!-- Lane 1: Dog -->
+      <div class="lane">
+        <div class="runner" id="dogRunner">🐶</div>
+      </div>
+      
+      <!-- Lane 2: Cat -->
+      <div class="lane">
+        <div class="runner" id="catRunner">🐱</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn-main" id="startBtn" onclick="startRace()">START RACE!</button>
+    </div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-emoji" id="winnerEmoji">🏆</div>
+      <h2 id="winnerText">Doggie Wins!</h2>
+      <p id="predictionResult">Your prediction was correct!</p>
+      <button class="btn-main" onclick="closeModal()">RACE AGAIN</button>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    // Audio Context Setup
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playWhistle() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(2200, audioCtx.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    function playStepSound() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150 + Math.random() * 50, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playVictorySound() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.12);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.12 + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.12);
+        osc.stop(audioCtx.currentTime + idx * 0.12 + 0.3);
+      });
+    }
+
+    // Game Variables
+    const dogRunner = document.getElementById('dogRunner');
+    const catRunner = document.getElementById('catRunner');
+    const commentary = document.getElementById('commentary');
+    const startBtn = document.getElementById('startBtn');
+    
+    let selectedPrediction = 'dog';
+    let isRacing = false;
+    let dogPos = 0;
+    let catPos = 0;
+    let raceInterval = null;
+
+    function selectPrediction(pet) {
+      if (isRacing) return;
+      selectedPrediction = pet;
+      document.getElementById('pickDog').className = `pick-btn ${pet === 'dog' ? 'selected-dog' : ''}`;
+      document.getElementById('pickCat').className = `pick-btn ${pet === 'cat' ? 'selected-cat' : ''}`;
+    }
+
+    function startRace() {
+      if (isRacing) return;
+      isRacing = true;
+      startBtn.disabled = true;
+
+      // Reset Positions
+      dogPos = 0;
+      catPos = 0;
+      updateRunnerPositions();
+
+      // Countdown Sequence
+      let countdown = 3;
+      commentary.textContent = `Ready... ${countdown}`;
+
+      const countTimer = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          commentary.textContent = `Ready... ${countdown}`;
+        } else {
+          clearInterval(countTimer);
+          commentary.textContent = "🚀 GO! GO! GO!";
+          playWhistle();
+          beginMovement();
+        }
+      }, 700);
+    }
+
+    function beginMovement() {
+      dogRunner.classList.add('running');
+      catRunner.classList.add('running');
+
+      const commentaries = [
+        "Doggie takes off with high energy!",
+        "Cat is showing incredible agility!",
+        "It's neck and neck down the stretch!",
+        "Doggie activates turbo speed!",
+        "Cat pulls ahead with a sudden sprint!",
+        "What an intense battle for the lead!"
+      ];
+
+      raceInterval = setInterval(() => {
+        // Random speed bursts
+        const dogSpeed = Math.random() * 2.2 + 0.6;
+        const catSpeed = Math.random() * 2.2 + 0.6;
+
+        dogPos += dogSpeed;
+        catPos += catSpeed;
+
+        updateRunnerPositions();
+        playStepSound();
+
+        // Update random commentary periodically
+        if (Math.random() < 0.12) {
+          if (Math.abs(dogPos - catPos) < 3) {
+            commentary.textContent = "🔥 Neck and neck! Who will take it?";
+          } else if (dogPos > catPos) {
+            commentary.textContent = "🐶 Doggie is leading the pack!";
+          } else {
+            commentary.textContent = "🐱 Cat takes the lead with slick moves!";
+          }
+        }
+
+        // Check for Winner (Max distance around 84% to account for runner width & finish line)
+        const finishLinePos = 83;
+        if (dogPos >= finishLinePos || catPos >= finishLinePos) {
+          clearInterval(raceInterval);
+          finishRace();
+        }
+      }, 80);
+    }
+
+    function updateRunnerPositions() {
+      dogRunner.style.left = `${Math.min(dogPos, 83)}%`;
+      catRunner.style.left = `${Math.min(catPos, 83)}%`;
+    }
+
+    function finishRace() {
+      isRacing = false;
+      dogRunner.classList.remove('running');
+      catRunner.classList.remove('running');
+
+      let winner = '';
+      if (dogPos > catPos) {
+        winner = 'dog';
+      } else if (catPos > dogPos) {
+        winner = 'cat';
+      } else {
+        winner = Math.random() > 0.5 ? 'dog' : 'cat'; // Tie breaker
+      }
+
+      playVictorySound();
+      showWinnerModal(winner);
+    }
+
+    function showWinnerModal(winner) {
+      const winnerEmoji = document.getElementById('winnerEmoji');
+      const winnerText = document.getElementById('winnerText');
+      const predictionResult = document.getElementById('predictionResult');
+
+      if (winner === 'dog') {
+        winnerEmoji.textContent = '🐶';
+        winnerText.textContent = 'Doggie Wins!';
+        commentary.textContent = '🏆 Doggie crosses the finish line first!';
+      } else {
+        winnerEmoji.textContent = '🐱';
+        winnerText.textContent = 'Cat Wins!';
+        commentary.textContent = '🏆 Cat pounces across the finish line!';
+      }
+
+      if (winner === selectedPrediction) {
+        predictionResult.textContent = "🎉 Awesome! You backed the winning pet!";
+        predictionResult.style.color = "#4ade80";
+      } else {
+        predictionResult.textContent = "Better luck next time! Your pet runner tried their best!";
+        predictionResult.style.color = "#fca5a5";
+      }
+
+      document.getElementById('modalOverlay').classList.add('active');
+      triggerConfetti();
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+      startBtn.disabled = false;
+      commentary.textContent = "Pick your favorite racer and hit START RACE!";
+      dogPos = 0;
+      catPos = 0;
+      updateRunnerPositions();
+    }
+
+    // Confetti Animation
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let particles = [];
+
+    function triggerConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      particles = Array.from({ length: 90 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20,
+        size: Math.random() * 10 + 6,
+        color: ['#fbbf24', '#f97316', '#06b6d4', '#4ade80', '#ec4899', '#ffffff'][Math.floor(Math.random() * 6)],
+        vy: Math.random() * 5 + 3,
+        vx: (Math.random() - 0.5) * 4,
+        rotation: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10
+      }));
+      requestAnimationFrame(updateConfetti);
+    }
+
+    function updateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      particles.forEach((p) => {
+        p.y += p.vy;
+        p.x += p.vx;
+        p.rotation += p.vr;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        cCtx.restore();
+      });
+
+      if (particles.some(p => p.y < confettiCanvas.height)) {
+        requestAnimationFrame(updateConfetti);
+      }
+    }
+  </script>
+</body>
+</html>
